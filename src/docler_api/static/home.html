@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Docler — Serviços</title>
+  <style>
+    :root {
+      --ink: #14201a;
+      --muted: #4a5c52;
+      --paper: #f3f6f2;
+      --panel: #ffffff;
+      --line: #d5e0d8;
+      --accent: #0f6b4c;
+      --accent-ink: #f5fff9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top right, #dceee4 0%, transparent 42%),
+        linear-gradient(180deg, #eef5f0 0%, var(--paper) 55%, #e7efe9 100%);
+    }
+    main {
+      width: min(820px, calc(100% - 2rem));
+      margin: 0 auto;
+      padding: 3.5rem 0 4rem;
+    }
+    .brand {
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+    }
+    h1 {
+      margin: 0 0 0.5rem;
+      font-size: clamp(2.2rem, 6vw, 3.2rem);
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+    .lead {
+      margin: 0 0 2.5rem;
+      color: var(--muted);
+      font-size: 1.1rem;
+      max-width: 34rem;
+    }
+    .tools { display: grid; gap: 1rem; }
+    a.tool {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      padding: 1.35rem 1.4rem;
+      transition: border-color 120ms ease, transform 120ms ease;
+    }
+    a.tool:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    a.tool h2 {
+      margin: 0 0 0.35rem;
+      font-size: 1.35rem;
+    }
+    a.tool p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+    .foot {
+      margin-top: 2rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .foot a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand">Docler</div>
+    <h1>Escolha o serviço</h1>
+    <p class="lead">Um único link para converter fatura, gerar PDF ou ler documentos.</p>
+
+    <div class="tools">
+      <a class="tool" href="/tools/fatura-excel">
+        <h2>Fatura → Excel</h2>
+        <p>Prints (várias páginas) ou PDF da fatura viram um único .xlsx.</p>
+      </a>
+      <a class="tool" href="/tools/imagem-pdf">
+        <h2>Imagem → PDF</h2>
+        <p>Uma ou várias imagens viram um PDF legível para arquivar ou ler.</p>
+      </a>
+      <a class="tool" href="/tools/documento-texto">
+        <h2>Documento → Texto</h2>
+        <p>PDF ou imagem vira texto em markdown para copiar ou baixar.</p>
+      </a>
+    </div>
+
+    <p class="foot">API técnica: <a href="/docs">/docs</a></p>
+  </main>
+</body>
+</html>

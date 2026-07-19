@@ -75,7 +75,15 @@ olmocr = [
   "accelerate; python_version < '3.14'"
 ]
 openai = ["openai"]
-server = ["uvicorn", "fastapi"]
+server = [
+  "uvicorn",
+  "fastapi",
+  "openpyxl",
+  "python-multipart",
+  "pdf2image",
+  "pillow",
+  "img2pdf",
+]
 streamlit = [
   "streamlit; python_version < '3.14'",
   "streambricks; python_version < '3.14'",

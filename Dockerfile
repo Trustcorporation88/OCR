@@ -52,6 +52,10 @@ COPY --from=builder /usr/local/bin/ /usr/local/bin/
 # Copy application code
 COPY . .
 
+# Ensure non-Python API assets are available next to the installed package
+RUN mkdir -p /usr/local/lib/python3.13/site-packages/docler_api/static \
+    && cp -r /app/src/docler_api/static/. /usr/local/lib/python3.13/site-packages/docler_api/static/
+
 # Store which extras were installed for potential runtime checks
 ENV INSTALLED_EXTRAS="${EXTRAS}"
 ENV PORT="8000"

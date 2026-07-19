@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Imagem → PDF</title>
+  <style>
+    :root {
+      --ink: #14201a; --muted: #4a5c52; --paper: #f3f6f2; --panel: #fff;
+      --line: #d5e0d8; --accent: #0f6b4c; --accent-ink: #f5fff9; --danger: #8b1e1e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; font-family: "Segoe UI", "Helvetica Neue", sans-serif; color: var(--ink);
+      background: radial-gradient(circle at top right, #dceee4 0%, transparent 40%), linear-gradient(180deg, #eef5f0 0%, var(--paper) 55%, #e7efe9 100%);
+    }
+    main { width: min(720px, calc(100% - 2rem)); margin: 0 auto; padding: 2.5rem 0 4rem; }
+    a.back { color: var(--accent); text-decoration: none; font-size: 0.95rem; }
+    h1 { margin: 0.8rem 0 0.4rem; font-size: clamp(1.8rem, 5vw, 2.5rem); letter-spacing: -0.03em; }
+    .lead { margin: 0 0 1.5rem; color: var(--muted); }
+    .panel { background: var(--panel); border: 1px solid var(--line); padding: 1.5rem; }
+    .drop {
+      border: 2px dashed #9bb5a6; background: #f8fbf9; min-height: 200px; display: grid; place-items: center;
+      text-align: center; padding: 1.5rem; cursor: pointer;
+    }
+    .drop:hover, .drop.drag { border-color: var(--accent); background: #eef8f2; }
+    .drop strong { display: block; font-size: 1.1rem; margin-bottom: 0.35rem; }
+    .drop span { color: var(--muted); font-size: 0.95rem; }
+    .file-name, .status { margin-top: 1rem; color: var(--muted); font-size: 0.95rem; min-height: 1.4rem; }
+    .status.error { color: var(--danger); }
+    button {
+      margin-top: 1.25rem; width: 100%; border: 0; background: var(--accent); color: var(--accent-ink);
+      font: inherit; font-weight: 650; padding: 0.95rem 1.2rem; cursor: pointer;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    input[type="file"] { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="/">← Voltar aos serviços</a>
+    <h1>Imagem → PDF</h1>
+    <p class="lead">Selecione uma ou várias imagens. Elas viram um único PDF na ordem escolhida.</p>
+    <section class="panel">
+      <label class="drop" id="drop" for="file">
+        <div>
+          <strong>Solte as imagens aqui</strong>
+          <span>PNG, JPG ou WEBP (várias de uma vez)</span>
+        </div>
+      </label>
+      <input id="file" type="file" accept="image/*" multiple />
+      <div class="file-name" id="fileName">Nenhum arquivo selecionado</div>
+      <button id="go" type="button" disabled>Gerar PDF</button>
+      <div class="status" id="status"></div>
+    </section>
+  </main>
+  <script>
+    const drop = document.getElementById("drop");
+    const fileInput = document.getElementById("file");
+    const fileName = document.getElementById("fileName");
+    const go = document.getElementById("go");
+    const status = document.getElementById("status");
+    let selected = [];
+
+    function setFiles(files) {
+      selected = Array.from(files || []);
+      fileName.textContent = selected.length
+        ? selected.map((f) => f.name).join(", ")
+        : "Nenhum arquivo selecionado";
+      go.disabled = selected.length === 0;
+      status.textContent = "";
+      status.classList.remove("error");
+    }
+
+    fileInput.addEventListener("change", () => setFiles(fileInput.files));
+    ["dragenter", "dragover"].forEach((evt) => drop.addEventListener(evt, (e) => { e.preventDefault(); drop.classList.add("drag"); }));
+    ["dragleave", "drop"].forEach((evt) => drop.addEventListener(evt, (e) => { e.preventDefault(); drop.classList.remove("drag"); }));
+    drop.addEventListener("drop", (e) => setFiles(e.dataTransfer.files));
+
+    go.addEventListener("click", async () => {
+      if (!selected.length) return;
+      go.disabled = true;
+      status.classList.remove("error");
+      status.textContent = "Montando o PDF...";
+      const body = new FormData();
+      selected.forEach((file) => body.append("files", file));
+      try {
+        const res = await fetch("/api/image-to-pdf", { method: "POST", body });
+        if (!res.ok) {
+          let detail = "Falha ao gerar PDF.";
+          try { detail = (await res.json()).detail || detail; } catch (_) {}
+          throw new Error(detail);
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "documento.pdf";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        status.textContent = "PDF gerado. Download iniciado.";
+      } catch (err) {
+        status.classList.add("error");
+        status.textContent = err.message || "Erro inesperado.";
+      } finally {
+        go.disabled = selected.length === 0;
+      }
+    });
+  </script>
+</body>
+</html>

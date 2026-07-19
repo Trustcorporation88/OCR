@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Documento → Texto</title>
+  <style>
+    :root {
+      --ink: #14201a; --muted: #4a5c52; --paper: #f3f6f2; --panel: #fff;
+      --line: #d5e0d8; --accent: #0f6b4c; --accent-ink: #f5fff9; --danger: #8b1e1e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; font-family: "Segoe UI", "Helvetica Neue", sans-serif; color: var(--ink);
+      background: radial-gradient(circle at top right, #dceee4 0%, transparent 40%), linear-gradient(180deg, #eef5f0 0%, var(--paper) 55%, #e7efe9 100%);
+    }
+    main { width: min(820px, calc(100% - 2rem)); margin: 0 auto; padding: 2.5rem 0 4rem; }
+    a.back { color: var(--accent); text-decoration: none; font-size: 0.95rem; }
+    h1 { margin: 0.8rem 0 0.4rem; font-size: clamp(1.8rem, 5vw, 2.5rem); letter-spacing: -0.03em; }
+    .lead { margin: 0 0 1.5rem; color: var(--muted); }
+    .panel { background: var(--panel); border: 1px solid var(--line); padding: 1.5rem; }
+    .drop {
+      border: 2px dashed #9bb5a6; background: #f8fbf9; min-height: 180px; display: grid; place-items: center;
+      text-align: center; padding: 1.5rem; cursor: pointer;
+    }
+    .drop:hover, .drop.drag { border-color: var(--accent); background: #eef8f2; }
+    .drop strong { display: block; font-size: 1.1rem; margin-bottom: 0.35rem; }
+    .drop span { color: var(--muted); font-size: 0.95rem; }
+    .file-name, .status { margin-top: 1rem; color: var(--muted); font-size: 0.95rem; min-height: 1.4rem; }
+    .status.error { color: var(--danger); }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 1.25rem; }
+    button {
+      border: 0; background: var(--accent); color: var(--accent-ink);
+      font: inherit; font-weight: 650; padding: 0.95rem 1.2rem; cursor: pointer;
+    }
+    button.secondary { background: #23493a; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    pre {
+      margin-top: 1.25rem; white-space: pre-wrap; word-break: break-word;
+      background: #f8fbf9; border: 1px solid var(--line); padding: 1rem; max-height: 420px; overflow: auto;
+      font-size: 0.92rem;
+    }
+    input[type="file"] { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="/">← Voltar aos serviços</a>
+    <h1>Documento → Texto</h1>
+    <p class="lead">Envie PDF ou imagem. O texto extraído aparece abaixo para copiar ou baixar.</p>
+    <section class="panel">
+      <label class="drop" id="drop" for="file">
+        <div>
+          <strong>Solte o documento aqui</strong>
+          <span>PDF, PNG ou JPG</span>
+        </div>
+      </label>
+      <input id="file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp,.pdf" />
+      <div class="file-name" id="fileName">Nenhum arquivo selecionado</div>
+      <div class="actions">
+        <button id="go" type="button" disabled>Extrair texto</button>
+        <button id="download" class="secondary" type="button" disabled>Baixar .md</button>
+      </div>
+      <div class="status" id="status"></div>
+      <pre id="out" hidden></pre>
+    </section>
+  </main>
+  <script>
+    const drop = document.getElementById("drop");
+    const fileInput = document.getElementById("file");
+    const fileName = document.getElementById("fileName");
+    const go = document.getElementById("go");
+    const download = document.getElementById("download");
+    const status = document.getElementById("status");
+    const out = document.getElementById("out");
+    let selected = null;
+    let markdown = "";
+
+    function setFile(file) {
+      selected = file;
+      fileName.textContent = file ? file.name : "Nenhum arquivo selecionado";
+      go.disabled = !file;
+      download.disabled = true;
+      markdown = "";
+      out.hidden = true;
+      out.textContent = "";
+      status.textContent = "";
+      status.classList.remove("error");
+    }
+
+    fileInput.addEventListener("change", () => setFile(fileInput.files[0] || null));
+    ["dragenter", "dragover"].forEach((evt) => drop.addEventListener(evt, (e) => { e.preventDefault(); drop.classList.add("drag"); }));
+    ["dragleave", "drop"].forEach((evt) => drop.addEventListener(evt, (e) => { e.preventDefault(); drop.classList.remove("drag"); }));
+    drop.addEventListener("drop", (e) => { const file = e.dataTransfer.files[0]; if (file) setFile(file); });
+
+    go.addEventListener("click", async () => {
+      if (!selected) return;
+      go.disabled = true;
+      status.classList.remove("error");
+      status.textContent = "Extraindo texto com DeepSeek...";
+      const body = new FormData();
+      body.append("file", selected);
+      body.append("config", JSON.stringify({ type: "llm", model: "deepseek:deepseek-chat" }));
+      try {
+        const res = await fetch("/api/convert", { method: "POST", body });
+        if (!res.ok) {
+          let detail = "Falha ao extrair texto.";
+          try { detail = (await res.json()).detail || detail; } catch (_) {}
+          throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+        }
+        const data = await res.json();
+        markdown = data.content || "";
+        out.textContent = markdown;
+        out.hidden = !markdown;
+        download.disabled = !markdown;
+        status.textContent = markdown ? "Texto extraído." : "Nenhum texto encontrado.";
+      } catch (err) {
+        status.classList.add("error");
+        status.textContent = err.message || "Erro inesperado.";
+      } finally {
+        go.disabled = !selected;
+      }
+    });
+
+    download.addEventListener("click", () => {
+      if (!markdown) return;
+      const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = (selected?.name ? selected.name.replace(/\.[^.]+$/, "") : "documento") + ".md";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
